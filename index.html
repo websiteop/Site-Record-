@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>S.Tech Waterproofing Company</title>
+<style>
+body{font-family:monospace;background:#f5f5f5;margin:0;padding:20px;}
+h2{text-align:center;color:#0077b6;}
+textarea{width:100%;height:180px;font-size:16px;padding:10px;border:1px solid #ccc;resize:none;}
+button{width:100%;padding:12px;margin:8px 0;font-size:16px;cursor:pointer;}
+#notebook{white-space:pre-wrap;border:1px solid #ccc;padding:10px;margin-top:10px;display:none;background:#ffffff;}
+.flex-row{display:flex;gap:10px;flex-wrap:wrap;}
+#balanceDiv{margin-top:10px;font-weight:bold;}
+</style>
+</head>
+<body>
+
+<h2>S.Tech Waterproofing Company</h2>
+
+<textarea id="entry" placeholder="Write entry here
+Example:
++500
+-200
+Site A waterproofing
+Raju, Mohan, Karim"></textarea>
+
+<div class="flex-row">
+  <button onclick="prepareSave()">Save</button>
+  <button id="showBtn" onclick="toggleNotebook()">Show Data</button>
+</div>
+
+<div id="extraButtons" style="display:none;" class="flex-row">
+  <button onclick="editData()">Edit Data</button>
+  <button onclick="backupTXT()">Backup Data</button>
+  <button onclick="clearData()">Clear All Data</button>
+</div>
+
+<div id="balanceDiv">Balance: <span id="balance">0</span></div>
+<div id="notebook"></div>
+
+<script>
+// Today's date
+function today(){
+  let d=new Date();
+  return d.getDate()+"-"+(d.getMonth()+1)+"-"+d.getFullYear();
+}
+
+// Clean + / - numbers spacing
+function cleanNumbers(text){
+  return text.replace(/^([+-])\s+(\d+)/gm, '$1$2');
+}
+
+// Detect names (comma separated)
+function detectNames(text){
+  let lines=text.split("\n");
+  let names=[];
+  lines.forEach(line=>{
+    if(line.includes(",")){
+      line.split(",").forEach(n=>{
+        n=n.trim();
+        if(n.length>0) names.push(n);
+      });
+    }
+  });
+  return names;
+}
+
+// Save entry
+function prepareSave(){
+  let text=document.getElementById("entry").value.trim();
+  if(text===""){alert("Empty entry"); return;}
+  
+  // Clean + / - numbers at line start
+  text=cleanNumbers(text);
+  
+  // Detect names
+  let names=detectNames(text);
+  if(names.length>0){
+    text+="\nLabour Count: "+names.length+" ( "+names.join(", ")+" )";
+  }
+
+  // Open editable final note for confirmation
+  let finalEntry="DATE: "+today()+"\n"+text+"\n----------------\n";
+  let edited=prompt("Final Note (editable before save):", finalEntry);
+  if(edited!==null){
+    saveEntry(edited);
+  }
+}
+
+// Save entry locally
+function saveEntry(data){
+  let old=localStorage.getItem("notebook")||"";
+  localStorage.setItem("notebook", old+data);
+  loadNotebook();
+  calculateBalance();
+  document.getElementById("entry").value="";
+}
+
+// Load notebook
+function loadNotebook(){
+  document.getElementById("notebook").innerText=localStorage.getItem("notebook")||"";
+}
+
+// Show/Hide notebook
+function toggleNotebook(){
+  let nb=document.getElementById("notebook");
+  let btn=document.getElementById("showBtn");
+  let extras=document.getElementById("extraButtons");
+  let entry=document.getElementById("entry");
+  let saveBtn=document.querySelector("button[onclick='prepareSave()']");
+  
+  if(nb.style.display=="none"){
+    entry.style.display="none"; saveBtn.style.display="none";
+    nb.style.display="block"; loadNotebook();
+    extras.style.display="flex"; btn.innerText="Hide Data";
+  }else{
+    nb.style.display="none";
+    entry.style.display="block"; saveBtn.style.display="block";
+    extras.style.display="none"; btn.innerText="Show Data";
+  }
+}
+
+// Calculate balance only for + / - numbers at start of line
+function calculateBalance(){
+  let data=localStorage.getItem("notebook")||"";
+  let lines=data.split("\n");
+  let total=0;
+  lines.forEach(line=>{
+    let match=line.match(/^([+-]\d+)/);
+    if(match) total+=parseInt(match[1]);
+  });
+  document.getElementById("balance").innerText=(total>=0?total:("-"+Math.abs(total)));
+}
+
+// Backup notebook as txt
+function backupTXT(){
+  let data=localStorage.getItem("notebook")||"";
+  let blob=new Blob([data],{type:"text/plain"});
+  let a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download="site_notebook_backup.txt";
+  a.click();
+}
+
+// Edit data
+function editData(){
+  let pass=prompt("Enter Password");
+  if(pass==="525252"){
+    let data=localStorage.getItem("notebook")||"";
+    document.getElementById("entry").value=data;
+    document.getElementById("entry").style.display="block";
+    document.querySelector("button[onclick='prepareSave()']").style.display="block";
+    document.getElementById("notebook").style.display="none";
+  }else{alert("Wrong Password");}
+}
+
+// Clear all data
+function clearData(){
+  let pass=prompt("Enter Password");
+  if(pass==="525252"){
+    localStorage.removeItem("notebook");
+    document.getElementById("notebook").innerText="";
+    calculateBalance();
+  }else{alert("Wrong Password");}
+}
+
+// Initialize balance
+calculateBalance();
+</script>
+
+</body>
+</html>
